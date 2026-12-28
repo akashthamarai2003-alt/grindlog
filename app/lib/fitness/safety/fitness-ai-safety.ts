@@ -14,6 +14,35 @@ function matchesExercise(name: string, pattern: RegExp): boolean {
   return pattern.test(normalise(name));
 }
 
+function isBodyweightOnlyEquipment(equipment: string[]): boolean {
+  return (
+    equipment.length === 0 ||
+    equipment.every(
+      (item) =>
+        item === "none" ||
+        item.includes("no equipment") ||
+        item.includes("bodyweight only") ||
+        item === "bodyweight & outdoor running",
+    )
+  );
+}
+
+function collectCustomHealthNotes(profile: Partial<OnboardingData>): string {
+  const parts: string[] = [];
+  if (typeof profile.medical_guidance === "string") parts.push(profile.medical_guidance);
+  if (typeof profile.additional_health_notes === "string") parts.push(profile.additional_health_notes);
+  for (const list of [profile.exercise_limitations, profile.physical_problems, profile.previous_injury_areas]) {
+    if (Array.isArray(list)) {
+      for (const item of list) {
+        if (typeof item === "string" && item.trim() && item.trim().toLowerCase() !== "none") {
+          parts.push(item);
+        }
+      }
+    }
+  }
+  return normalise(parts.join(" "));
+}
+
 export function runFitnessAISafetyCheck(plan: GeneratedPlanData, profile: Partial<OnboardingData>): { safe: boolean; reason?: string } {
   const painSeverity = profile.current_pain_severity;
 
@@ -52,9 +81,7 @@ export function runFitnessAISafetyCheck(plan: GeneratedPlanData, profile: Partia
   const hasFullGym = equipment.some((item) =>
     item.includes("full commercial gym"),
   );
-  const hasNoEquipment =
-    equipment.length === 0 ||
-    equipment.some((item) => item === "none" || item.includes("no equipment") || item.includes("bodyweight only"));
+  const hasNoEquipment = isBodyweightOnlyEquipment(equipment);
   const hasTreadmill = equipment.some(e => e.includes("treadmill"));
   
   for (const workout of plan.workouts) {
@@ -221,6 +248,47 @@ export function runFitnessAISafetyCheck(plan: GeneratedPlanData, profile: Partia
     }
   }
 
+  // 5. Custom Medical Guidance, Notes & "Other" Limitations
+  const customHealthText = collectCustomHealthNotes(profile);
+  if (customHealthText) {
+    const customRules: Array<{ label: string; trigger: RegExp; forbidden: RegExp }> = [
+      {
+        label: "pregnancy",
+        trigger: /\bpregnan(?:t|cy)\b/,
+        forbidden: /barbell squat|deadlift|crunch|sit[- ]?up|russian twist|plyo|box jump|burpee|sprint/,
+      },
+      {
+        label: "hernia",
+        trigger: /\bhernia\b/,
+        forbidden: /barbell squat|deadlift|leg press|crunch|sit[- ]?up|leg raise/,
+      },
+      {
+        label: "spinal disc or sciatica condition",
+        trigger: /\b(?:sciatica|slip(?:ped)? disc|herniated disc|disc bulge)\b/,
+        forbidden: /deadlift|good morning|barbell squat|bent[- ]over row|crunch|sit[- ]?up/,
+      },
+      {
+        label: "cardiac or post-surgery note",
+        trigger: /\b(?:post[- ]?surgery|recent surgery|cardiac|heart condition|chest pain)\b/,
+        forbidden: /deadlift|barbell squat|plyo|box jump|burpee|sprint|hiit/,
+      },
+    ];
+
+    for (const workout of plan.workouts) {
+      for (const exercise of workout.exercises) {
+        const rule = customRules.find(
+          (candidate) => candidate.trigger.test(customHealthText) && matchesExercise(exercise.name, candidate.forbidden),
+        );
+        if (rule) {
+          return {
+            safe: false,
+            reason: `Exercise '${exercise.name}' conflicts with the saved ${rule.label} note.`,
+          };
+        }
+      }
+    }
+  }
+
   return { safe: true };
 }
 
@@ -244,15 +312,21 @@ export function autoRepairPlanSafety(
   const equipment = (profile.equipment || []).map(normalise);
   const problems = (profile.physical_problems || []).map(normalise);
 
-  const hasNoEquipment =
-    equipment.length === 0 ||
-    equipment.some(
-      (item) =>
-        item === "none" ||
-        item.includes("no equipment") ||
-        item.includes("bodyweight only"),
-    );
+  const hasNoEquipment = isBodyweightOnlyEquipment(equipment);
   const hasTreadmill = equipment.some((e) => e.includes("treadmill"));
+  const hasSquatLimit = hasChoice(limitations, "squatting") || hasChoice(problems, "knee pain") || hasChoice(problems, "hip pain");
+  const hasPushLimit = hasChoice(limitations, "push-ups") || hasChoice(problems, "shoulder pain") || hasChoice(problems, "wrist pain") || hasChoice(problems, "elbow pain");
+
+  const pickUniqueSafeAlternative = (candidates: string[], used: Set<string>, fallback: string): string => {
+    for (const candidate of candidates) {
+      if (!used.has(normalise(candidate))) {
+        used.add(normalise(candidate));
+        return candidate;
+      }
+    }
+    used.add(normalise(fallback));
+    return fallback;
+  };
 
   const repairedWorkouts = plan.workouts.map((workout) => {
     let title = workout.title;
@@ -260,69 +334,112 @@ export function autoRepairPlanSafety(
       title = title.replace(/cardio/gi, "Active Recovery");
     }
 
+    const usedNames = new Set<string>();
     const exercises = workout.exercises.map((exercise) => {
       let name = exercise.name;
       const lower = normalise(name);
 
       if (!hasTreadmill && lower.includes("treadmill")) {
-        name = "Brisk Outdoor Walking";
+        name = pickUniqueSafeAlternative(["Brisk Outdoor Walking", "Marching in Place", "Step-Touch Conditioning"], usedNames, "Brisk Outdoor Walking");
       }
 
       if (hasChoice(limitations, "jumping") && /jump|plyo|box jump|jump rope|burpee/.test(lower)) {
-        name = "Glute Bridge";
+        name = pickUniqueSafeAlternative(
+          hasSquatLimit ? ["Glute Bridge", "Bird Dog", "Standing Calf Raise"] : ["Glute Bridge", "Bodyweight Squat", "Step-Back March"],
+          usedNames,
+          "Glute Bridge",
+        );
       }
 
       if (hasChoice(limitations, "squatting") && /squat|leg press|hack press/.test(lower)) {
-        name = "Glute Bridge";
+        name = pickUniqueSafeAlternative(["Glute Bridge", "Single-Leg Glute Bridge", "Standing Calf Raise", "Bird Dog"], usedNames, "Glute Bridge");
       }
 
       if (hasChoice(limitations, "running") && /\brun\b|running|treadmill|sprint|jog/.test(lower)) {
-        name = "Brisk Walking";
+        name = pickUniqueSafeAlternative(["Brisk Walking", "Seated Mobility Flow", "Shadow Boxing"], usedNames, "Brisk Walking");
+      }
+
+      if (hasChoice(limitations, "overhead movements") && /overhead|military press|shoulder press|push press|overhead triceps|lat pulldown/.test(lower)) {
+        name = pickUniqueSafeAlternative(["Side-Lying External Rotation", "Band Pull-Apart", "Prone Y-T-W Raises"], usedNames, "Prone Y-T-W Raises");
       }
 
       if (hasChoice(limitations, "push-ups") && /push[- ]?up/.test(lower)) {
-        name = "Plank Hold";
+        name = pickUniqueSafeAlternative(["Plank Hold", "Dead Bug", "Prone Cobra Hold"], usedNames, "Plank Hold");
       }
 
-      if (hasChoice(limitations, "pull-ups") && /pull[- ]?up|chin[- ]?up/.test(lower)) {
-        name = "Prone Y-T-W Raises";
+      if (hasChoice(limitations, "pull-ups") && /pull[- ]?up|chin[- ]?up|muscle[- ]?up/.test(lower)) {
+        name = pickUniqueSafeAlternative(["Prone Y-T-W Raises", "Superman Hold", "Reverse Snow Angels"], usedNames, "Prone Y-T-W Raises");
       }
 
       if (hasChoice(limitations, "lunges") && /lunge|split squat/.test(lower)) {
-        name = "Wall Sit";
+        name = pickUniqueSafeAlternative(
+          hasSquatLimit ? ["Glute Bridge", "Clamshell", "Standing Calf Raise"] : ["Wall Sit", "Glute Bridge", "Standing Calf Raise"],
+          usedNames,
+          "Glute Bridge",
+        );
       }
 
-      if (hasChoice(problems, "back pain") && /deadlift|good morning|back squat|bent[- ]over row/.test(lower)) {
-        name = "Bird Dog";
+      if (hasChoice(limitations, "bending") && /deadlift|good morning|bent[- ]over|kettlebell swing/.test(lower)) {
+        name = pickUniqueSafeAlternative(["Bird Dog", "Glute Bridge", "Dead Bug"], usedNames, "Bird Dog");
       }
 
-      if (hasChoice(problems, "knee pain") && /squat|lunge|leg press|leg extension|jump|plyo|box jump/.test(lower)) {
-        name = "Glute Bridge";
+      if (hasChoice(problems, "back pain") && /deadlift|good morning|bent[- ]over row|barbell squat|back extension|heavy kettlebell swing/.test(lower)) {
+        name = pickUniqueSafeAlternative(["Bird Dog", "Dead Bug", "Glute Bridge"], usedNames, "Bird Dog");
       }
 
-      if (hasChoice(problems, "shoulder pain") && /overhead|military press|shoulder press|push press|dips?|upright row/.test(lower)) {
-        name = "Side-Lying External Rotation";
+      if (hasChoice(problems, "knee pain") && /squat|lunge|leg press|leg extension|jump|plyo|box jump|run|sprint|jog/.test(lower)) {
+        name = pickUniqueSafeAlternative(["Glute Bridge", "Clamshell", "Standing Calf Raise", "Dead Bug"], usedNames, "Glute Bridge");
+      }
+
+      if (hasChoice(problems, "shoulder pain") && /overhead|military press|shoulder press|push press|dips?|upright row|behind[- ]neck|barbell bench press/.test(lower)) {
+        name = pickUniqueSafeAlternative(["Side-Lying External Rotation", "Scapular Wall Slide", "Dead Bug"], usedNames, "Side-Lying External Rotation");
+      }
+
+      if ((hasChoice(problems, "wrist pain") || hasChoice(problems, "elbow pain")) && /barbell bench press|barbell overhead press|skull crusher/.test(lower)) {
+        name = pickUniqueSafeAlternative(["Glute Bridge", "Plank on Forearms", "Side-Lying External Rotation"], usedNames, "Plank on Forearms");
+      }
+
+      if (hasChoice(problems, "ankle/foot pain") && /run|sprint|jog|jump|plyo|box jump|jump rope/.test(lower)) {
+        name = pickUniqueSafeAlternative(["Glute Bridge", "Dead Bug", "Seated Core Twist"], usedNames, "Glute Bridge");
+      }
+
+      if (hasChoice(problems, "hip pain") && /deep squat|squat|lunge|split squat|step[- ]?up|heavy leg press/.test(lower)) {
+        name = pickUniqueSafeAlternative(["Bird Dog", "Standing Calf Raise", "Dead Bug"], usedNames, "Bird Dog");
+      }
+
+      if (hasChoice(problems, "neck pain") && /barbell squat|back squat|overhead|military press|shrug|neck bridge|behind[- ]neck/.test(lower)) {
+        name = pickUniqueSafeAlternative(["Glute Bridge", "Dead Bug", "Bird Dog"], usedNames, "Dead Bug");
       }
 
       if (hasNoEquipment) {
         if (/bench press|\bbench dip\b|dumbbell press|barbell bench/.test(lower)) {
-          name = "Standard Push-Up";
+          name = hasPushLimit
+            ? pickUniqueSafeAlternative(["Plank on Forearms", "Dead Bug"], usedNames, "Dead Bug")
+            : pickUniqueSafeAlternative(["Standard Push-Up", "Incline Push-Up"], usedNames, "Standard Push-Up");
         } else if (/barbell squat|dumbbell squat|leg press/.test(lower)) {
-          name = hasChoice(limitations, "squatting") ? "Glute Bridge" : "Bodyweight Squat";
+          name = hasSquatLimit
+            ? pickUniqueSafeAlternative(["Glute Bridge", "Single-Leg Glute Bridge"], usedNames, "Glute Bridge")
+            : pickUniqueSafeAlternative(["Bodyweight Squat", "Wall Sit"], usedNames, "Bodyweight Squat");
         } else if (/dumbbell row|barbell row|lat pulldown|cable row/.test(lower)) {
-          name = "Doorway Bodyweight Row";
+          name = pickUniqueSafeAlternative(["Doorway Bodyweight Row", "Prone Y-T-W Raises", "Superman Hold"], usedNames, "Prone Y-T-W Raises");
         } else if (/dumbbell|barbell|kettlebell|cable|machine/.test(lower)) {
           if (/curl|bicep/.test(lower)) {
-            name = "Towel Isometric Bicep Curl";
+            name = pickUniqueSafeAlternative(["Towel Isometric Bicep Curl", "Doorway Row Hold"], usedNames, "Towel Isometric Bicep Curl");
           } else if (/tricep|skull crusher|extension/.test(lower)) {
-            name = "Diamond Push-Up (or Knee Variation)";
+            name = hasPushLimit
+              ? pickUniqueSafeAlternative(["Prone Y-T-W Raises", "Dead Bug"], usedNames, "Dead Bug")
+              : pickUniqueSafeAlternative(["Diamond Push-Up (or Knee Variation)", "Narrow-Grip Push-Up"], usedNames, "Diamond Push-Up (or Knee Variation)");
           } else if (/shoulder|lateral raise|press/.test(lower)) {
-            name = "Pike Push-Up";
+            name = hasPushLimit || hasChoice(limitations, "overhead movements")
+              ? pickUniqueSafeAlternative(["Prone Y-T-W Raises", "Side-Lying External Rotation"], usedNames, "Prone Y-T-W Raises")
+              : pickUniqueSafeAlternative(["Pike Push-Up", "Plank Shoulder Taps"], usedNames, "Pike Push-Up");
           } else {
-            name = "Bodyweight Glute Bridge";
+            name = pickUniqueSafeAlternative(["Bodyweight Glute Bridge", "Bird Dog", "Dead Bug"], usedNames, "Bodyweight Glute Bridge");
           }
         }
       }
+
+      usedNames.add(normalise(name));
 
       return {
         ...exercise,

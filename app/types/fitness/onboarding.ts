@@ -131,7 +131,7 @@ export function getOnboardingCompletionIssues(data: Partial<OnboardingData>): st
   if (!data.goal || !isNumberInRange(data.target_weight, 30, 350)) {
     issues.push("complete your goal and target weight");
   }
-  if (!data.fitness_level || !isNumberInRange(data.training_days_per_week, 3, 7)) {
+  if (!data.fitness_level || !isNumberInRange(data.training_days_per_week, 1, 7)) {
     issues.push("complete your training experience and frequency");
   }
   if (!data.training_location || !hasChoice(data.equipment)) {

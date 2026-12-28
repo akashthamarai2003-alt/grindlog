@@ -492,7 +492,7 @@ export function OnboardingFlow({
       case 2: return isStep2Valid;
       case 3: return isStep3Valid;
       case 4: return isStep4Valid;
-      case 5: return Boolean(data.fitness_level && typeof data.training_days_per_week === "number" && data.training_days_per_week >= 3 && data.training_days_per_week <= 7);
+      case 5: return Boolean(data.fitness_level && typeof data.training_days_per_week === "number" && data.training_days_per_week >= 1 && data.training_days_per_week <= 7);
       case 6: return Boolean(data.training_location && hasMeaningfulChoice(data.equipment));
       case 7: return Boolean(data.plan_start_preference && typeof data.workout_duration_minutes === "number" && data.workout_duration_minutes >= 10 && data.workout_duration_minutes <= 90 && data.preferred_training_time);
       case 8: return Boolean(data.food_type && data.meals_per_day && data.food_environment);
@@ -1253,7 +1253,7 @@ export function OnboardingFlow({
                   <div>
                     <label className="block text-sm font-semibold text-gray-300 mb-3">Training Frequency</label>
                     <div className="flex justify-between gap-2">
-                      {[3,4,5,6,7].map(d => (
+                      {[1,2,3,4,5,6,7].map(d => (
                         <button 
                           key={d}
                           onClick={() => handleUpdate({ training_days_per_week: d })}

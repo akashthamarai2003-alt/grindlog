@@ -394,6 +394,25 @@ export function getPlanNutritionTargets(profile: ProfileLike): {
  * Normalise harmless presentation-only details that the user did not supply.
  * This prevents an AI-invented clock time from looking like saved schedule data.
  */
+function getBaseStartDateStr(preference: unknown): string {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (preference !== "monday") return todayStr;
+  const [year, month, day] = todayStr.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (!Number.isFinite(date.getTime())) return todayStr;
+  const daysUntilMonday = (1 - date.getUTCDay() + 7) % 7;
+  date.setUTCDate(date.getUTCDate() + daysUntilMonday);
+  return date.toISOString().slice(0, 10);
+}
+
+function addDaysIso(baseIso: string, days: number): string {
+  const [year, month, day] = baseIso.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (!Number.isFinite(date.getTime())) return baseIso;
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 export function normalisePlanProfileDetails(
   plan: GeneratedPlanData,
   profile: ProfileLike,
@@ -429,12 +448,13 @@ export function normalisePlanProfileDetails(
     if (normalisedPlan.workouts.length > targetDays) {
       normalisedPlan.workouts = normalisedPlan.workouts.slice(0, targetDays);
     } else if (normalisedPlan.workouts.length < targetDays) {
+      const baseStartDate = getBaseStartDateStr(profile.plan_start_preference);
       while (normalisedPlan.workouts.length < targetDays) {
         const dayIdx = normalisedPlan.workouts.length + 1;
         normalisedPlan.workouts.push({
           title: `Day ${dayIdx} - Active Recovery & Mobility`,
-          workout_date: new Date(Date.now() + (dayIdx - 1) * 86400000).toISOString().split("T")[0],
-          duration_minutes: 30,
+          workout_date: addDaysIso(baseStartDate, dayIdx - 1),
+          duration_minutes: Math.min(30, typeof profile.workout_duration_minutes === "number" ? profile.workout_duration_minutes : 30),
           exercises: [
             {
               name: "Dynamic Mobility & Stretching",
@@ -890,6 +910,26 @@ export function validatePlanAgainstProfile(
     plan.workouts.length !== profile.training_days_per_week
   ) {
     issues.push(`The plan must include exactly ${profile.training_days_per_week} training sessions.`);
+  }
+
+  if (
+    enforceProfileRules &&
+    !shouldBlockWorkouts &&
+    typeof profile.workout_duration_minutes === "number" &&
+    profile.workout_duration_minutes > 0
+  ) {
+    const targetMinutes = profile.workout_duration_minutes;
+    for (const workout of plan.workouts) {
+      if (/\brecovery\b/i.test(cleanText(workout.title))) continue;
+      if (targetMinutes <= 20 && workout.exercises.length > 5) {
+        issues.push(`Workout '${workout.title}' has ${workout.exercises.length} exercises, which exceeds the ${targetMinutes}-minute session target.`);
+      } else if (targetMinutes >= 45 && workout.exercises.length < 3) {
+        issues.push(`Workout '${workout.title}' has only ${workout.exercises.length} exercises for a ${targetMinutes}-minute session.`);
+      }
+      if (typeof workout.duration_minutes === "number" && Math.abs(workout.duration_minutes - targetMinutes) > 20) {
+        issues.push(`Workout '${workout.title}' duration (${workout.duration_minutes} min) does not match the saved ${targetMinutes}-minute target.`);
+      }
+    }
   }
 
   return { valid: issues.length === 0, issues, plan };
