@@ -1,9 +1,16 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
-import { Maximize2, X, Sparkles, Target, Dumbbell } from "lucide-react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import dynamic from "next/dynamic";
+import { Maximize2, X, Sparkles, Target, Dumbbell, Box, Image as ImageIcon } from "lucide-react";
 import { getExerciseAnimation, ExerciseAnimationInfo } from "@/lib/fitness/exercises/exercise-animations";
+import { matchTalktoFitExercise } from "@/lib/fitness/exercises/talktofit-matcher";
 import { motion, AnimatePresence } from "framer-motion";
+
+const Exercise3DPlayer = dynamic(
+  () => import("./exercise-3d-player").then((m) => m.Exercise3DPlayer),
+  { ssr: false },
+);
 
 interface ExerciseAnimationPlayerProps {
   name: string;
@@ -73,6 +80,17 @@ export function ExerciseAnimationPlayer({
   const [isZoomModalOpen, setIsZoomModalOpen] = useState<boolean>(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
+  const talktoFitMatch = useMemo(() => (compact ? null : matchTalktoFitExercise(name)), [compact, name]);
+  const [demoMode, setDemoMode] = useState<"3d" | "gif">(() => (talktoFitMatch ? "3d" : "gif"));
+
+  useEffect(() => {
+    setDemoMode(talktoFitMatch ? "3d" : "gif");
+  }, [talktoFitMatch]);
+
+  const handleFallbackToGif = useCallback(() => {
+    setDemoMode("gif");
+  }, []);
+
   const currentSrc = candidateUrls[candidateIndex] || candidateUrls[0];
 
   // Reset state whenever exercise changes
@@ -137,6 +155,43 @@ export function ExerciseAnimationPlayer({
 
   return (
     <>
+      {talktoFitMatch && (
+        <div className="mb-2.5 flex items-center justify-between px-1">
+          <span className="text-[10px] font-black uppercase tracking-widest text-white/40">
+            Form Demonstration
+          </span>
+          <div className="inline-flex items-center rounded-full bg-[#111A10] border border-white/10 p-0.5">
+            <button
+              type="button"
+              onClick={() => setDemoMode("3d")}
+              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-colors ${
+                demoMode === "3d" ? "bg-[#ADFF00] text-black" : "text-white/60 hover:text-white"
+              }`}
+            >
+              <Box className="w-3 h-3" />
+              <span>3D Form</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDemoMode("gif")}
+              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-colors ${
+                demoMode === "gif" ? "bg-[#ADFF00] text-black" : "text-white/60 hover:text-white"
+              }`}
+            >
+              <ImageIcon className="w-3 h-3" />
+              <span>2D GIF</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {demoMode === "3d" && talktoFitMatch ? (
+        <Exercise3DPlayer
+          exercise={talktoFitMatch}
+          onFallbackToGif={handleFallbackToGif}
+          className={className}
+        />
+      ) : (
       <div
         className={`relative w-full rounded-3xl overflow-hidden bg-[#0A1108] border border-white/10 shadow-2xl flex flex-col items-center justify-center group select-none ${className}`}
       >
@@ -230,6 +285,7 @@ export function ExerciseAnimationPlayer({
           </div>
         )}
       </div>
+      )}
 
       {/* Fullscreen Zoom Modal */}
       <AnimatePresence>
