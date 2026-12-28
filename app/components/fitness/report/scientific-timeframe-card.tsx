@@ -1,4 +1,8 @@
-import { Flame, Clock, TrendingDown, TrendingUp, Sparkles, CheckCircle2, ShieldCheck, AlertCircle, Calendar } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Flame, Clock, TrendingDown, TrendingUp, Sparkles, CheckCircle2, ShieldCheck, AlertCircle, Calendar, ChevronDown } from "lucide-react";
 
 interface ScientificTimeframeCardProps {
   currentWeight?: number | null;
@@ -32,6 +36,7 @@ export function ScientificTimeframeCard({
   gender,
   isRenew = false,
 }: ScientificTimeframeCardProps) {
+  const [showMesocycleNote, setShowMesocycleNote] = useState(false);
   // 1. Safe normalization of weights
   const current = typeof currentWeight === "number" && currentWeight > 20 ? Math.round(currentWeight * 10) / 10 : 70;
   
@@ -473,39 +478,81 @@ export function ScientificTimeframeCard({
         )}
       </div>
 
-      {/* Target Comparison Banner */}
+      {/* Target Comparison Banner + Visual Weight Curve */}
       {!isMaintain && (
-        <div className="flex items-center justify-between rounded-2xl border border-white/5 bg-[#0D150D] p-3.5">
-          <div className="flex items-center gap-3">
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                Current
-              </span>
-              <span className="text-base font-black text-white">{current} kg</span>
+        <div className="rounded-2xl border border-white/5 bg-[#0D150D] p-3.5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex flex-col">
+                <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                  Current
+                </span>
+                <span className="text-base font-black text-white">{current} kg</span>
+              </div>
+              <div className="flex items-center text-gray-500 text-xs font-bold">
+                <span>→</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                  Goal
+                </span>
+                <span className="text-base font-black text-[#ADFF00]">{target} kg</span>
+              </div>
             </div>
-            <div className="flex items-center text-gray-500 text-xs font-bold">
-              <span>→</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                Goal
+
+            <div className="text-right">
+              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
+                Total Change
               </span>
-              <span className="text-base font-black text-[#ADFF00]">{target} kg</span>
+              <span
+                className={`text-sm font-black ${
+                  isLoss ? "text-emerald-400" : isGain ? "text-[#ADFF00]" : "text-white"
+                }`}
+              >
+                {isLoss ? `-${diffKg.toFixed(1)} kg` : `+${diffKg.toFixed(1)} kg`}
+              </span>
             </div>
           </div>
 
-          <div className="text-right">
-            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
-              Total Change
-            </span>
-            <span
-              className={`text-sm font-black ${
-                isLoss ? "text-emerald-400" : isGain ? "text-[#ADFF00]" : "text-white"
-              }`}
-            >
-              {isLoss ? `-${diffKg.toFixed(1)} kg` : `+${diffKg.toFixed(1)} kg`}
-            </span>
-          </div>
+          {milestones.length >= 2 && (
+            <div className="pt-1 border-t border-white/5">
+              <svg viewBox="0 0 280 54" className="w-full h-14 overflow-visible">
+                {(() => {
+                  const pts = [current, ...milestones.map((m) => m.targetWeightKg)];
+                  const minW = Math.min(...pts);
+                  const maxW = Math.max(...pts);
+                  const span = Math.max(1, maxW - minW);
+                  const coords = pts.map((w, i) => {
+                    const x = 14 + (i / (pts.length - 1)) * 252;
+                    const y = 42 - ((w - minW) / span) * 28;
+                    return { x, y, w };
+                  });
+                  const d = coords.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+                  return (
+                    <>
+                      <motion.path
+                        d={d}
+                        fill="none"
+                        stroke="#ADFF00"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        initial={{ pathLength: 0 }}
+                        whileInView={{ pathLength: 1 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.9, ease: "easeOut" }}
+                      />
+                      {coords.map((p, i) => (
+                        <g key={i}>
+                          <circle cx={p.x} cy={p.y} r="3.5" fill={i === coords.length - 1 ? "#ADFF00" : "#0D150D"} stroke="#ADFF00" strokeWidth="2" />
+                        </g>
+                      ))}
+                    </>
+                  );
+                })()}
+              </svg>
+            </div>
+          )}
         </div>
       )}
 
@@ -633,23 +680,40 @@ export function ScientificTimeframeCard({
         })}
       </div>
 
-      {/* Why 12-Week Mesocycles Coach Tip */}
-      <div className="rounded-2xl border border-white/5 bg-[#0D150D] p-3.5 space-y-1.5">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-[#ADFF00]">
-          <ShieldCheck size={14} />
-          <span>Why GrindLog structures your plan in 3-Month Mesocycles</span>
-        </div>
-        <p className="text-[11px] leading-relaxed text-gray-400">
-          Your resting metabolism and calorie needs naturally adapt as your body weight shifts.
-          Months 1 to 3 serve as your <strong>Launch Phase</strong> to lock in habits and achieve steady momentum.
-          {trainingDaysPerWeek && (
-            <span>
-              {" "}With your <strong>{trainingDaysPerWeek}-day/week</strong> training split, your workouts provide the precise progressive overload required without causing central nervous system overtraining.
-            </span>
+      {/* Why 12-Week Mesocycles Coach Tip (Collapsible) */}
+      <div className="rounded-2xl border border-white/5 bg-[#0D150D] p-3.5">
+        <button
+          type="button"
+          onClick={() => setShowMesocycleNote((prev) => !prev)}
+          className="w-full flex items-center justify-between gap-2 text-left text-xs font-bold text-[#ADFF00]"
+        >
+          <span className="flex items-center gap-1.5">
+            <ShieldCheck size={14} />
+            <span>Why GrindLog structures your plan in 3-Month Mesocycles</span>
+          </span>
+          <ChevronDown size={14} className={`shrink-0 text-gray-400 transition-transform ${showMesocycleNote ? "rotate-180" : ""}`} />
+        </button>
+        <AnimatePresence initial={false}>
+          {showMesocycleNote && (
+            <motion.p
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="overflow-hidden pt-2 text-[11px] leading-relaxed text-gray-400"
+            >
+              Your resting metabolism and calorie needs naturally adapt as your body weight shifts.
+              Months 1 to 3 serve as your <strong>Launch Phase</strong> to lock in habits and achieve steady momentum.
+              {trainingDaysPerWeek && (
+                <span>
+                  {" "}With your <strong>{trainingDaysPerWeek}-day/week</strong> training split, your workouts provide the precise progressive overload required without causing central nervous system overtraining.
+                </span>
+              )}
+              {" "}At the end of Month 3, an updated check-in scan recalibrates your training split and nutrition
+              to ensure you continue progressing without hitting frustrating plateaus.
+            </motion.p>
           )}
-          {" "}At the end of Month 3, an updated check-in scan recalibrates your training split and nutrition
-          to ensure you continue progressing without hitting frustrating plateaus.
-        </p>
+        </AnimatePresence>
       </div>
     </section>
   );

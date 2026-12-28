@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { LoaderCircle, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
+import { LoaderCircle, Sparkles, CheckCircle2, Eye, Target, Compass } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export interface BodyScanInsightsData {
@@ -99,7 +100,13 @@ export function BodyScanInsightsCard({
   const currentGoalGap = insights?.goal_gap || initialGoalGap;
 
   return (
-    <section className="space-y-4 rounded-3xl border border-[#1A2619] bg-[#121E12] p-5 transition-all duration-300">
+    <motion.section
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.4, ease: "easeOut" }}
+      className="space-y-4 rounded-3xl border border-[#1A2619] bg-[#121E12] p-5 transition-all duration-300"
+    >
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="mb-1 text-xs font-bold tracking-wider text-[#ADFF00] uppercase">
@@ -183,11 +190,14 @@ export function BodyScanInsightsCard({
           )}
         </>
       ) : isAnalyzing ? (
-        /* STATE 2: High-Tech Loading Skeleton with Active Vision Scanner */
-        <div className="space-y-3.5">
-          {/* Active scanning callout banner */}
-          <div className="relative overflow-hidden rounded-2xl border border-[#ADFF00]/30 bg-[#0D150D] p-4 shadow-[0_0_20px_rgba(173,255,0,0.06)]">
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.04] to-transparent animate-[pulse_2s_infinite]" />
+        /* STATE 2: Sleek Animated Vision Scanner */
+        <div className="space-y-3">
+          <div className="relative overflow-hidden rounded-2xl border border-[#ADFF00]/30 bg-[#0D150D] p-4 shadow-[0_0_24px_rgba(173,255,0,0.06)]">
+            <motion.div
+              animate={{ x: ["-100%", "200%"] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: "linear" }}
+              className="pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-[#ADFF00]/10 to-transparent"
+            />
             <div className="relative flex items-start gap-3">
               <LoaderCircle className="h-5 w-5 shrink-0 text-[#ADFF00] animate-spin mt-0.5" />
               <div className="min-w-0 flex-1">
@@ -196,47 +206,32 @@ export function BodyScanInsightsCard({
                   <Sparkles size={13} className="text-[#ADFF00]" />
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-gray-400">
-                  Scanning your uploaded front, side, and back photos for posture alignment, frame structure, and muscle distribution...
+                  Scanning posture alignment, frame structure, and muscle distribution...
                 </p>
               </div>
             </div>
-          </div>
 
-          {/* Skeleton Box 1: What I notice placeholder */}
-          <div className="rounded-2xl border border-white/5 bg-[#0D150D] p-4 space-y-3">
-            <div className="h-3 w-28 rounded bg-emerald-500/20 animate-pulse" />
-            <div className="space-y-2">
-              <div className="h-3.5 w-full rounded bg-white/10 animate-pulse" />
-              <div className="h-3.5 w-[92%] rounded bg-white/10 animate-pulse" />
-              <div className="h-3.5 w-[75%] rounded bg-white/10 animate-pulse" />
-            </div>
-            <div className="pt-2 space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#ADFF00]/40 shrink-0" />
-                <div className="h-3 w-[80%] rounded bg-white/5 animate-pulse" />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#ADFF00]/40 shrink-0" />
-                <div className="h-3 w-[65%] rounded bg-white/5 animate-pulse" />
-              </div>
-            </div>
-          </div>
-
-          {/* Skeleton Box 2: Your first priorities placeholder */}
-          <div className="rounded-2xl border border-white/5 bg-[#0D150D] p-4 space-y-2.5">
-            <div className="h-3 w-36 rounded bg-[#ADFF00]/20 animate-pulse" />
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#ADFF00]/40 shrink-0" />
-                <div className="h-3 w-[88%] rounded bg-white/5 animate-pulse" />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#ADFF00]/40 shrink-0" />
-                <div className="h-3 w-[72%] rounded bg-white/5 animate-pulse" />
-              </div>
+            <div className="relative mt-4 grid grid-cols-3 gap-2">
+              {[
+                { label: "Posture", icon: Compass },
+                { label: "Proportions", icon: Eye },
+                { label: "Focus Areas", icon: Target },
+              ].map((step, i) => {
+                const Icon = step.icon;
+                return (
+                  <motion.div
+                    key={step.label}
+                    animate={{ opacity: [0.45, 1, 0.45] }}
+                    transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.4 }}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-black/30 py-2 px-2 text-[10px] font-bold text-gray-200"
+                  >
+                    <Icon size={12} className="text-[#ADFF00]" />
+                    <span>{step.label}</span>
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
-
         </div>
       ) : (
         /* STATE 3: No photos uploaded in onboarding or renewal */
@@ -257,6 +252,6 @@ export function BodyScanInsightsCard({
           ? "Photo observations are coaching guidance only, not a medical diagnosis or body-fat measurement."
           : "Observations are generated from your biometric profile and fitness goals."}
       </p>
-    </section>
+    </motion.section>
   );
 }

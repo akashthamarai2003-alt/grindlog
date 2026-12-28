@@ -14,6 +14,11 @@ import {
   type BodyScanInsightsData,
 } from "@/components/fitness/report/body-scan-insights-card";
 import { ScientificTimeframeCard } from "@/components/fitness/report/scientific-timeframe-card";
+import {
+  ReportHeroCard,
+  ReportFuelVisualCard,
+  ReportScoreGauge,
+} from "@/components/fitness/report/report-visual-cards";
 
 // A newly completed photo analysis must be visible immediately after the
 // onboarding flow redirects here. Never serve a cached server-rendered report.
@@ -504,78 +509,17 @@ export default async function AIStartingReportPage({
           )}
         </div>
 
-        {/* Top Stats Grid */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="rounded-2xl border border-[#1A2619] bg-[#121E12] p-4 relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <p className="mb-1 text-xs font-semibold tracking-wider text-gray-500 uppercase">
-                {isRenew ? "Month 2 Weight" : "Weight"}
-              </p>
-              {isRenew && (
-                <span className="text-[10px] font-black text-[#ADFF00] bg-[#ADFF00]/10 px-2 py-0.5 rounded-full border border-[#ADFF00]/20">
-                  {month2GainOrLoss >= 0 ? `+${month2GainOrLoss} kg` : `${month2GainOrLoss} kg`}
-                </span>
-              )}
-            </div>
-            <p className="text-2xl font-black text-white">
-              {displayValue(isRenew ? month2Weight : profile.weight, " kg")}
-            </p>
-            {isRenew && (
-              <p className="text-[10px] text-gray-400 mt-1">
-                Month 1 Base: {displayValue(profile.weight, " kg")}
-              </p>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-[#1A2619] bg-[#121E12] p-4">
-            <div className="flex items-center justify-between">
-              <p className="mb-1 text-xs font-semibold tracking-wider text-gray-500 uppercase">
-                Target Weight
-              </p>
-              {isRenew && (
-                <span className="text-[10px] font-bold text-gray-400">
-                  {remainingToTarget} kg left
-                </span>
-              )}
-            </div>
-            <p className="text-2xl font-black text-white">
-              {displayValue(profile.target_weight, " kg")}
-            </p>
-            {isRenew && (
-              <p className="text-[10px] text-[#ADFF00] mt-1 font-bold">
-                Progressing steadily
-              </p>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-[#1A2619] bg-[#121E12] p-4">
-            <p className="mb-1 text-xs font-semibold tracking-wider text-gray-500 uppercase">
-              {isRenew ? "Training Phase" : "Target"}
-            </p>
-            <p className="text-lg leading-tight font-bold text-[#ADFF00]">
-              {isRenew ? "Mesocycle 2" : displayValue(profile.goal)}
-            </p>
-            {isRenew && (
-              <p className="text-[10px] text-gray-400 mt-1">
-                Hypertrophy & Overload
-              </p>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-[#1A2619] bg-[#121E12] p-4">
-            <p className="mb-1 text-xs font-semibold tracking-wider text-gray-500 uppercase">
-              Physique
-            </p>
-            <p className="text-lg leading-tight font-bold text-[#ADFF00]">
-              {displayValue(profile.target_physique)}
-            </p>
-            {isRenew && (
-              <p className="text-[10px] text-emerald-400 mt-1 font-bold">
-                Phase 2 Target
-              </p>
-            )}
-          </div>
-        </div>
+        {/* Hero Transformation Journey Card */}
+        <ReportHeroCard
+          weightText={displayValue(isRenew ? month2Weight : profile.weight, " kg")}
+          targetWeightText={displayValue(profile.target_weight, " kg")}
+          goalText={isRenew ? "Mesocycle 2" : displayValue(profile.goal)}
+          physiqueText={displayValue(profile.target_physique)}
+          isRenew={isRenew}
+          month2GainOrLoss={month2GainOrLoss}
+          remainingToTarget={remainingToTarget}
+          baseWeightText={displayValue(profile.weight, " kg")}
+        />
 
         {/* Insight generated from the optional uploaded body scan */}
         <BodyScanInsightsCard
@@ -627,53 +571,12 @@ export default async function AIStartingReportPage({
         </div>
 
         {/* Directly calculated from body and lifestyle inputs saved at onboarding */}
-        <section className="space-y-4 rounded-3xl border border-[#1A2619] bg-[#121E12] p-5">
-          <div>
-            <p className="mb-1 text-xs font-bold tracking-wider text-[#ADFF00] uppercase">
-              {isRenew ? "Month 2 Personal Numbers" : "Your personal numbers"}
-            </p>
-            <h2 className="text-lg font-black tracking-tight">
-              {isRenew ? "Month 2 Recalibrated Targets & Routine" : "Starting targets and routine"}
-            </h2>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {personalNumbers.map(([label, value]) => (
-              <div
-                key={label}
-                className="rounded-2xl border border-white/5 bg-[#0D150D] px-3.5 py-3"
-              >
-                <p className="text-[10px] font-bold tracking-wider text-gray-500 uppercase">
-                  {label}
-                </p>
-                <p className="mt-1 text-sm leading-snug font-bold text-white">{value}</p>
-              </div>
-            ))}
-          </div>
-          <p className="text-[11px] leading-relaxed text-gray-500">
-            {isRenew
-              ? "Targets recalibrated for Month 2 volume and progressive overload. Protein and surplus scaled to match your new training phase."
-              : "Protein and maintenance are starting estimates calculated from your onboarding details; adjust them with real progress over time."}
-          </p>
-        </section>
-
-        {isFatLossGoal && (
-          <section className="space-y-3 rounded-3xl border border-[#ADFF00]/20 bg-[#121E12] p-5">
-            <p className="text-xs font-bold tracking-wider text-[#ADFF00] uppercase">
-              Fat-loss nutrition direction
-            </p>
-            <p className="text-sm leading-relaxed text-gray-300">
-              Limit added sugar, sugary drinks, deep-fried foods, and frequent fast food.
-              Use measured cooking oil, prioritise protein and vegetables, and keep
-              occasional treats within your calorie target.
-            </p>
-            {profile.goal === "Cut" && (
-              <p className="text-xs leading-relaxed text-gray-400">
-                Cut focus: keep resistance training and your protein target high to help
-                preserve muscle while body fat decreases.
-              </p>
-            )}
-          </section>
-        )}
+        <ReportFuelVisualCard
+          personalNumbers={personalNumbers}
+          isRenew={isRenew}
+          isFatLossGoal={isFatLossGoal}
+          isCutGoal={profile.goal === "Cut"}
+        />
 
         {/* REALITY CHECK SECTION */}
         <div className="relative space-y-4 overflow-hidden rounded-3xl border border-[#1A2619] bg-[#121E12] p-5">
@@ -775,205 +678,21 @@ export default async function AIStartingReportPage({
           </div>
         )}
 
-        {/* TIMELINE PROJECTION */}
-        <div>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-lg font-black text-white">
-              <span>📅</span> {isRenew ? "Mesocycle Progression Roadmap" : "Expected Progress Roadmap"}
-            </h2>
-            {isRenew && (
-              <span className="rounded-full border border-[#ADFF00]/30 bg-[#ADFF00]/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#ADFF00]">
-                Mesocycle 2 Active
-              </span>
-            )}
-          </div>
-          <div className="space-y-3">
-            {timelineProjection.map((phase: any, index: number) => {
-              const cWeight = typeof profile.weight === "number" && profile.weight > 20 ? profile.weight : 70;
-              let tWeight = typeof profile.target_weight === "number" && profile.target_weight > 20 ? profile.target_weight : cWeight;
-              const normGoal = (profile.goal || "").toLowerCase().trim();
-              const isGoalFatLoss =
-                normGoal.includes("fat") ||
-                normGoal.includes("cut") ||
-                normGoal.includes("loss") ||
-                normGoal.includes("lose");
-              const isGoalMuscleGain =
-                normGoal.includes("muscle") ||
-                normGoal.includes("bulk") ||
-                normGoal.includes("gain") ||
-                normGoal.includes("mass");
-              const isGoalRecomp =
-                normGoal.includes("maintain") ||
-                normGoal.includes("recomp") ||
-                normGoal.includes("strength") ||
-                normGoal.includes("fitness") ||
-                normGoal.includes("lose fat + build muscle");
-
-              const totalDiff = Math.round(Math.abs(cWeight - tWeight) * 10) / 10;
-              const isMaintain = totalDiff < 0.5 || (isGoalRecomp && totalDiff <= 1.5);
-              const isLoss = !isMaintain && (cWeight > tWeight || (isGoalFatLoss && !isGoalMuscleGain));
-              const isGain = !isMaintain && !isLoss;
-
-              const isFemale = (profile.gender || onboardingData.gender || "").toLowerCase().startsWith("f");
-              const monthlyDelta = isLoss ? (isFemale ? -2.4 : -3.0) : isGain ? (isFemale ? 0.7 : 1.2) : 0;
-              const scientificMilestone = Math.round((cWeight + monthlyDelta * (index + 1)) * 10) / 10;
-              const safeMilestone = isLoss ? Math.max(tWeight, scientificMilestone)
-                                  : isGain ? Math.min(tWeight, scientificMilestone)
-                                  : cWeight;
-
-              const estimatedWeight = (() => {
-                if (typeof phase.target_weight_kg === "number" && phase.target_weight_kg > 20) {
-                  const impliedMonthlyChange = Math.abs(cWeight - phase.target_weight_kg) / (index + 1);
-                  const isDirectionInverted =
-                    (isGain && phase.target_weight_kg < cWeight) ||
-                    (isLoss && phase.target_weight_kg > cWeight) ||
-                    (isMaintain && Math.abs(phase.target_weight_kg - cWeight) > 1.5);
-                  const isImplausible =
-                    isDirectionInverted ||
-                    (isLoss && impliedMonthlyChange > (isFemale ? 3.2 : 4.2)) ||
-                    (isGain && impliedMonthlyChange > (isFemale ? 1.0 : 1.8));
-                  if (!isImplausible) {
-                    return `${phase.target_weight_kg} kg`;
-                  }
-                }
-                return `~${safeMilestone} kg`;
-              })();
-
-              const totalMonthsNeeded = (isLoss ? (isFemale ? 2.4 : 3.2) : isGain ? (isFemale ? 0.7 : 1.3) : 0) > 0 && totalDiff > 0
-                ? totalDiff / (isLoss ? (isFemale ? 2.4 : 3.2) : (isFemale ? 0.7 : 1.3))
-                : 3;
-              const isMultiPhase = totalMonthsNeeded > 3.5;
-
-              let timeframeLabel = String(phase.timeframe || `Month ${index + 1}`);
-              let badgeLabel = "";
-              let cardStyle = "border-[#1A2619] bg-[#121E12]";
-
-              if (isRenew) {
-                if (index === 0) {
-                  timeframeLabel = "MONTH 1 • PHASE 1 COMPLETED";
-                  badgeLabel = "✓ Baseline Done";
-                  cardStyle = "border-[#1A2619] bg-[#0A1108]/90 opacity-80";
-                } else if (index === 1) {
-                  timeframeLabel = "MONTH 2 • CURRENT MESOCYCLE";
-                  badgeLabel = "⚡ Active Focus";
-                  cardStyle = "border-[#ADFF00]/40 bg-[#121E12] shadow-[0_0_20px_rgba(173,255,0,0.06)] ring-1 ring-[#ADFF00]/20";
-                } else if (index === 2) {
-                  timeframeLabel = isMultiPhase ? "MONTH 3 (PHASE 1 END)" : "MONTH 3 (GOAL TARGET)";
-                  badgeLabel = "Upcoming";
-                  cardStyle = "border-[#1A2619] bg-[#121E12]";
-                }
-              } else {
-                if (index === 2 && isMultiPhase && !timeframeLabel.includes("Phase 1")) {
-                  timeframeLabel = `${timeframeLabel} (Phase 1 End)`;
-                }
-              }
-
-              let expectedChanges = String(phase.expected_changes || "");
-              if (isRenew) {
-                if (index === 0) {
-                  expectedChanges = "Foundation established: Neurological adaptations, exercise form mastery, and baseline work capacity locked in.";
-                } else if (index === 1) {
-                  expectedChanges = "Hypertrophy escalation: Increasing training volume, progressive overload on compound lifts, and targeted muscular density.";
-                } else if (index === 2) {
-                  expectedChanges = isMultiPhase
-                    ? "End of Phase 1: Noticeable muscular hypertrophy with progressive tension, laying the groundwork for Phase 2."
-                    : `Goal physique reached: Lock in your target ${tWeight} kg physique with high muscular retention.`;
-                }
-              } else if (isMultiPhase && index === 2 && (expectedChanges.includes("Dramatic transformation in physical shape") || expectedChanges.includes("Full milestone achievement"))) {
-                expectedChanges = "End of Phase 1: Noticeable body recomposition and steady habit formation, laying the groundwork for Phase 2.";
-              }
-
-              return (
-                <div
-                  key={index}
-                  className={`space-y-1.5 rounded-2xl border p-4 transition-all ${cardStyle}`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className={`text-xs font-bold tracking-wider uppercase ${isRenew && index === 1 ? "text-[#ADFF00]" : isRenew && index === 0 ? "text-gray-400" : "text-[#ADFF00]"}`}>
-                        {timeframeLabel}
-                      </span>
-                      {badgeLabel && (
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${isRenew && index === 1 ? "border border-[#ADFF00]/30 bg-[#ADFF00]/10 text-[#ADFF00]" : isRenew && index === 0 ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : "border border-white/10 bg-white/5 text-gray-300"}`}>
-                          {badgeLabel}
-                        </span>
-                      )}
-                    </div>
-                    {estimatedWeight && (
-                      <span className="rounded-full bg-black/40 px-2.5 py-0.5 text-xs font-extrabold text-white">
-                        {estimatedWeight}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs font-medium text-gray-300">
-                    {expectedChanges}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* AI Focus Areas */}
-        <div>
-          <h2 className="mb-4 text-lg font-black">
-            {isRenew ? "Mesocycle 2 AI Focus Areas" : "AI Focus Areas"}
-          </h2>
-          <div className="space-y-3">
-            {(isRenew ? [
-              "Progressive Overload: Add +1-2 reps or micro-load on primary compound movements",
-              "Hypertrophy Volume: Emphasize upper chest, rear delts, and back density",
-              "Consistent Recovery: Maintain high-protein intake and quality sleep rhythm",
-            ] : focusAreas).map((area: any, index: number) => (
-              <div
-                key={index}
-                className="flex items-center gap-4 rounded-2xl border border-[#1A2619] bg-[#121E12] p-4"
-              >
-                <span className="w-6 text-lg font-black text-[#ADFF00] opacity-50">
-                  0{index + 1}
-                </span>
-                <span className="font-semibold text-gray-200">{String(area)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
         {/* Fitness Score */}
-        <div>
-          <h2 className="mb-4 text-lg font-black">
-            {isRenew ? "Mesocycle 2 Readiness Score" : "Fitness Score"}
-          </h2>
-          <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-[#1A2619] bg-[#121E12] p-6">
-            {/* Background Glow */}
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-10">
-              <div className="h-[150px] w-[150px] rounded-full bg-[#ADFF00] blur-[50px]" />
-            </div>
+        <ReportScoreGauge
+          score={isRenew ? Math.min(100, Math.max(78, Number(fitnessScore) || 84)) : Number(fitnessScore) || 80}
+          isRenew={isRenew}
+        />
 
-            <div className="relative z-10 mb-2 flex items-end gap-2">
-              <span className="text-6xl font-black tracking-tighter text-white">
-                {isRenew ? Math.min(100, Math.max(78, Number(fitnessScore) || 84)) : fitnessScore}
-              </span>
-              <span className="mb-2 text-xl font-bold text-gray-500">/ 100</span>
-            </div>
-
-            <p className="relative z-10 mb-4 text-sm font-semibold text-[#ADFF00]">
-              {isRenew ? "Mesocycle 2 Progression & Adherence Index" : "App-generated coaching score"}
-            </p>
-
-            <div className="relative z-10 flex items-center gap-2 rounded-full bg-black/40 px-3 py-1.5 text-xs text-gray-500">
-              <Info size={12} />
-              <span>Not a medical measurement.</span>
-            </div>
+        {/* Sticky Continue Button */}
+        <div className="sticky bottom-4 z-30 pt-2">
+          <div className="rounded-2xl bg-[#0A1108]/90 backdrop-blur-md p-2 border border-white/10 shadow-2xl">
+            <GeneratePlanButton
+              isRenew={isRenew}
+              isSubscribed={isPaidUser}
+              needsPayment={!isPaidUser || (isRenew && (subscriptionState.daysRemaining <= 7 || subscriptionState.isGracePeriod || subscriptionState.isExpired))}
+            />
           </div>
-        </div>
-
-        {/* Continue Button */}
-        <div className="pt-4">
-          <GeneratePlanButton
-            isRenew={isRenew}
-            isSubscribed={isPaidUser}
-            needsPayment={!isPaidUser || (isRenew && (subscriptionState.daysRemaining <= 7 || subscriptionState.isGracePeriod || subscriptionState.isExpired))}
-          />
         </div>
       </div>
     </div>
