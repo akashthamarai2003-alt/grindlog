@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Check, Loader2, Pencil, X, Timer,
-  BookOpen, ChevronDown, ChevronUp, Dumbbell, Target, Trophy, ArrowRight, Pause, Play, Plus
+  BookOpen, ChevronDown, ChevronUp, Dumbbell, Target, Trophy, ArrowRight, Pause, Play, Plus, Box, Image as ImageIcon
 } from "lucide-react";
 import { FitnessExercise, FitnessSet } from "@/types/fitness/workout";
 import { toast } from "sonner";
@@ -13,6 +14,12 @@ import { useWorkoutTimer } from "@/hooks/fitness/useWorkoutTimer";
 import { estimated1RM, format1RM } from "@/lib/fitness/calculations/one-rm";
 import { ExerciseAnimationPlayer } from "./exercise-animation-player";
 import { getExerciseAnimation } from "@/lib/fitness/exercises/exercise-animations";
+import { matchTalktoFitExercise } from "@/lib/fitness/exercises/talktofit-matcher";
+
+const Exercise3DPlayer = dynamic(
+  () => import("./exercise-3d-player").then((m) => m.Exercise3DPlayer),
+  { ssr: false },
+);
 
 interface ExerciseDetailProps {
   exercise: FitnessExercise & { fitness_os_sets: FitnessSet[] };
@@ -172,6 +179,13 @@ export function ExerciseDetail({ exercise, workoutId, sessionId, startedAt, isPa
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
   }, [exercise.id]);
+
+  const talktoFitMatch = useMemo(() => matchTalktoFitExercise(exercise.name), [exercise.name]);
+  const [demoMode, setDemoMode] = useState<"3d" | "gif">(() => (talktoFitMatch ? "3d" : "gif"));
+
+  useEffect(() => {
+    setDemoMode(talktoFitMatch ? "3d" : "gif");
+  }, [talktoFitMatch]);
 
   const handleUpdateRest = async (newRest: number) => {
     if (newRest <= 0) return;
@@ -397,14 +411,52 @@ export function ExerciseDetail({ exercise, workoutId, sessionId, startedAt, isPa
               )}
             </div>
 
-            {/* Animated Workout Demonstration */}
-            <div className="mb-6">
-              <ExerciseAnimationPlayer
-                name={exercise.name}
-                targetMuscle={resolvedTarget}
-                aspectRatio="square"
-                className="shadow-2xl"
-              />
+            {/* Animated Workout Demonstration (3D Interactive + 2D GIF Fallback) */}
+            <div className="mb-6 space-y-2.5">
+              {talktoFitMatch && (
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-white/40">
+                    Form Demonstration
+                  </span>
+                  <div className="inline-flex items-center rounded-full bg-[#111A10] border border-white/10 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setDemoMode("3d")}
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-colors ${
+                        demoMode === "3d" ? "bg-[#ADFF00] text-black" : "text-white/60 hover:text-white"
+                      }`}
+                    >
+                      <Box className="w-3 h-3" />
+                      <span>3D Form</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDemoMode("gif")}
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-colors ${
+                        demoMode === "gif" ? "bg-[#ADFF00] text-black" : "text-white/60 hover:text-white"
+                      }`}
+                    >
+                      <ImageIcon className="w-3 h-3" />
+                      <span>2D GIF</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {demoMode === "3d" && talktoFitMatch ? (
+                <Exercise3DPlayer
+                  exercise={talktoFitMatch}
+                  onFallbackToGif={() => setDemoMode("gif")}
+                  className="shadow-2xl"
+                />
+              ) : (
+                <ExerciseAnimationPlayer
+                  name={exercise.name}
+                  targetMuscle={resolvedTarget}
+                  aspectRatio="square"
+                  className="shadow-2xl"
+                />
+              )}
             </div>
           </>
         );
