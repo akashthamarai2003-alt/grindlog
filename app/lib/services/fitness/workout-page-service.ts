@@ -133,19 +133,23 @@ export async function getWorkoutPageData(userId: string): Promise<WorkoutPageDat
     }
   }
 
-  // ── WAVE 3: Load exercises for target + next workout IN PARALLEL ──
+  // ── WAVE 3: Load exercises for target + next + week workouts IN PARALLEL ──
   // Collect all workout IDs we need exercises for
-  const workoutIdsToFetch: string[] = [];
-  if (targetWorkout) workoutIdsToFetch.push(targetWorkout.id);
+  const workoutIdsToFetchSet = new Set<string>();
+  if (targetWorkout?.id) workoutIdsToFetchSet.add(targetWorkout.id);
+  for (const w of rawList) {
+    if (w?.id) workoutIdsToFetchSet.add(w.id);
+  }
 
   // Resolve next workout query if needed
   if (nextWorkoutQueryPromise) {
     const { data: nextScheduled } = await nextWorkoutQueryPromise;
     nextWorkoutRaw = nextScheduled || null;
   }
-  if (!targetWorkout && nextWorkoutRaw) {
-    workoutIdsToFetch.push(nextWorkoutRaw.id);
+  if (!targetWorkout && nextWorkoutRaw?.id) {
+    workoutIdsToFetchSet.add(nextWorkoutRaw.id);
   }
+  const workoutIdsToFetch = Array.from(workoutIdsToFetchSet);
 
   // Single batch query for exercises of ALL needed workouts
   let exercisesByWorkoutId = new Map<string, any[]>();
@@ -184,6 +188,28 @@ export async function getWorkoutPageData(userId: string): Promise<WorkoutPageDat
   const fullTargetWorkout = targetWorkout ? enrichWorkout(targetWorkout) : null;
   const nextWorkout = !targetWorkout && nextWorkoutRaw ? enrichWorkout(nextWorkoutRaw) : null;
 
+  const normalizeDayExercises = (dbList?: any[], templateList?: any[]) => {
+    if (Array.isArray(dbList) && dbList.length > 0) {
+      return dbList.map((ex: any) => ({
+        id: ex.id,
+        name: ex.name,
+        sets: ex.target_sets ?? 3,
+        reps: ex.target_reps ?? "10",
+        restSeconds: ex.rest_seconds ?? 60,
+      }));
+    }
+    if (Array.isArray(templateList) && templateList.length > 0) {
+      return templateList.map((ex: any) => ({
+        name: ex.name,
+        sets: ex.sets ?? 3,
+        reps: ex.reps_string ?? (ex.target_reps_num ? String(ex.target_reps_num) : "10"),
+        restSeconds: ex.rest_seconds ?? 60,
+        notes: ex.notes ?? null,
+      }));
+    }
+    return [];
+  };
+
   // Build weekly calendar (Monday to Sunday)
   const dayNames = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
   const weekDays = dayNames.map((dayName, i) => {
@@ -208,7 +234,17 @@ export async function getWorkoutPageData(userId: string): Promise<WorkoutPageDat
       }
     }
 
-    return { day: dayName, status, name, date: iterStr, isToday };
+    const dbExercises = dayWorkout?.id ? exercisesByWorkoutId.get(dayWorkout.id) : undefined;
+    return {
+      day: dayName,
+      status,
+      name,
+      date: iterStr,
+      isToday,
+      workoutId: dayWorkout?.id ?? null,
+      durationMinutes: dayWorkout?.duration_minutes ?? null,
+      exercises: isRestDay ? [] : normalizeDayExercises(dbExercises),
+    };
   });
 
   // Build standard 7-day plan split
@@ -255,16 +291,24 @@ export async function getWorkoutPageData(userId: string): Promise<WorkoutPageDat
         status = "today";
       }
 
+      const dbExercises = currentWeekWorkout?.id
+        ? exercisesByWorkoutId.get(currentWeekWorkout.id)
+        : undefined;
+      const exercises = normalizeDayExercises(dbExercises, templateMatch?.exercises);
+
       return {
         day: dayName,
         status,
         name,
         date: currentWeekWorkout?.workout_date || workout.workout_date,
         isToday,
+        workoutId: currentWeekWorkout?.id ?? null,
+        durationMinutes: currentWeekWorkout?.duration_minutes ?? templateMatch?.duration_minutes ?? null,
+        exercises,
       };
     }
 
-    return { day: dayName, status: "rest", name: "Rest", date: undefined, isToday };
+    return { day: dayName, status: "rest", name: "Rest", date: undefined, isToday, workoutId: null, exercises: [] };
   });
 
   const effectiveWorkout = isFree ? (SAMPLE_FREE_WORKOUT as any) : fullTargetWorkout;
