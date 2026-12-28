@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { AIPlanAnimation } from "@/components/fitness/plan-animation";
@@ -97,13 +98,14 @@ export function GeneratePlanButton({
         </span>
       </button>
 
-      {isPreparing && (
+      {isPreparing && typeof document !== "undefined" && createPortal(
         <AIPlanAnimation
           isReady={true}
           minDurationMs={14000}
           exitMode="hold"
           onAnimationComplete={handleAnimationComplete}
-        />
+        />,
+        document.body
       )}
     </>
   );
