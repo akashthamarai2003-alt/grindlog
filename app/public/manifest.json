@@ -1,16 +1,15 @@
 {
+  "id": "/",
   "name": "GrindLog Fitness",
   "short_name": "GrindLog",
   "description": "Smart hyper-personalized workouts, Indian nutrition engine, progressive overload tracking, and real-time AI coaching.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#34C759",
-  "serviceworker": {
-    "src": "/sw.js",
-    "scope": "/"
-  },
+  "background_color": "#0A1108",
+  "theme_color": "#0A1108",
   "icons": [
     {
       "src": "/icons/icon-192.png?v=4",
@@ -46,18 +45,6 @@
       "sizes": "96x96",
       "type": "image/svg+xml",
       "purpose": "monochrome"
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "/screenshots/screenshot-1.png",
-      "sizes": "390x844",
-      "type": "image/png"
-    },
-    {
-      "src": "/screenshots/screenshot-2.png",
-      "sizes": "390x844",
-      "type": "image/png"
     }
   ],
   "categories": ["health", "productivity", "lifestyle"],
