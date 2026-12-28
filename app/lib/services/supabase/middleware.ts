@@ -37,9 +37,13 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
+  // Fast-path: use getSession() in middleware to read the JWT cookie locally (~0ms)
+  // instead of a blocking network round-trip to Supabase Auth on every navigation.
+  // Authoritative getUser() verification still runs in Server Components and API routes.
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user ?? null;
 
   // Intercept any OAuth errors (e.g. bad_oauth_state) landing on / or /auth/callback
   const errorParam = request.nextUrl.searchParams.get("error") || request.nextUrl.searchParams.get("error_code");
