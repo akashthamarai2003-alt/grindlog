@@ -211,7 +211,7 @@ export class V2PlanService {
 
     if (availableEquipment.length === 0 && !hasExplicitEquipment) {
       if (foodEnvironment === "Hostel" || foodEnvironment === "PG") {
-        availableEquipment.push("stove", "kettle");
+        availableEquipment.push("kettle");
       } else {
         availableEquipment.push("stove", "blender");
       }
@@ -220,9 +220,9 @@ export class V2PlanService {
     // 6. Mess meals resolution:
     // If explicitly true -> true.
     // If explicitly false -> false.
-    // If null/undefined -> auto-detect if user lives in Hostel/PG and does not have cooking equipment (no stove)
+    // If null/undefined -> auto-detect if user lives in Hostel/PG (even if kettle-only)
     const messAvailable = profile?.mess_available === true ||
-      (profile?.mess_available == null && (foodEnvironment === "Hostel" || foodEnvironment === "PG") && !availableEquipment.includes("stove"));
+      (profile?.mess_available == null && (foodEnvironment === "Hostel" || foodEnvironment === "PG"));
     const defaultMessMeals: MealSlotType[] = mealsPerDay === 2
       ? ["lunch", "dinner"]
       : ["breakfast", "lunch", "dinner"];
@@ -245,6 +245,9 @@ export class V2PlanService {
     const avoidedFoods = parseList(profile?.foods_avoided || profile?.avoided_foods);
     const availableFoodsRaw = parseList(profile?.available_foods || profile?.pantry_foods);
     const availableFoods: AvailablePantryFood[] = availableFoodsRaw.map((name) => ({ name }));
+    const medicalConditions = parseList(profile?.nutrition_medical_conditions).filter(
+      (c) => c.toLowerCase() !== "none",
+    );
 
     let activityLevel = profile?.activity_level || "Moderately active";
     const actLower = String(activityLevel).toLowerCase();
@@ -278,6 +281,7 @@ export class V2PlanService {
       messMeals,
       messIncludedInBudget: messAvailable,
       availableFoods,
+      medicalConditions,
       workoutTime: profile?.workout_time || "18:00:00",
       wakeTime: profile?.wake_time || "07:00:00",
       sleepTime: profile?.sleep_time || "23:00:00",

@@ -1904,7 +1904,7 @@ export function V2NutritionView({
                 className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] py-3 text-xs font-bold text-white/60 transition hover:border-[#ADFF00]/40 hover:bg-[#ADFF00]/5 hover:text-[#ADFF00] active:scale-[0.99] touch-manipulation select-none cursor-pointer"
               >
                 <Plus size={15} />
-                <span>+ Log Snack or Extra Food</span>
+                <span>Log Snack or Extra Food</span>
               </button>
             )}
           </div>

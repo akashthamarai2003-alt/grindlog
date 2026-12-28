@@ -240,6 +240,7 @@ export interface UserPlanningProfile {
   messMeals: MealSlotType[];
   messIncludedInBudget: boolean;
   availableFoods: AvailablePantryFood[];
+  medicalConditions?: string[];
   workoutTime: string | null;
   wakeTime: string | null;
   sleepTime: string | null;

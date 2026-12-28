@@ -109,15 +109,31 @@ export function calculateDailyTargets(profile: UserPlanningProfile): MacroTarget
   // Goal adjustment
   let targetCalories = tdee;
   const goal = (profile.goal || "").toLowerCase();
-  if (goal.includes("lose") || goal.includes("cut") || goal.includes("fat")) {
+  const isRecomp = (goal.includes("lose") && goal.includes("muscle")) || goal.includes("recomp");
+  if (isRecomp) {
+    targetCalories = Math.max(1400, Math.round(tdee - 250));
+  } else if (goal.includes("lose") || goal.includes("cut") || goal.includes("fat")) {
     targetCalories = Math.max(1300, Math.round(tdee - 450));
   } else if (goal.includes("gain") || goal.includes("bulk") || goal.includes("muscle")) {
     targetCalories = Math.round(tdee + 350);
   }
 
+  // Medical condition adjustments
+  const medicalText = (profile.medicalConditions || []).join(" ").toLowerCase();
+  const hasPregnancy = medicalText.includes("pregnan") || medicalText.includes("breastfeed");
+  const hasKidneyDisease = medicalText.includes("kidney");
+  const hasDiabetes = medicalText.includes("diabet");
+
+  if (hasPregnancy) {
+    // Never apply a calorie deficit during pregnancy or breastfeeding
+    targetCalories = Math.max(1800, tdee, targetCalories);
+  }
+
   // Protein calculation (g/kg)
   let proteinPerKg = 1.8;
-  if (goal.includes("gain") || goal.includes("bulk") || goal.includes("athlete")) {
+  if (hasKidneyDisease) {
+    proteinPerKg = 0.85; // Conservative protein cap for renal safety
+  } else if (goal.includes("gain") || goal.includes("bulk") || goal.includes("athlete")) {
     proteinPerKg = 2.0;
   } else if (goal.includes("lose") || goal.includes("cut")) {
     proteinPerKg = 2.0; // Higher protein during cutting to preserve lean tissue
@@ -127,10 +143,20 @@ export function calculateDailyTargets(profile: UserPlanningProfile): MacroTarget
 
   const targetProtein = Math.round(weight * proteinPerKg);
   // Fat target ~ 25% of calories (9 cal per g)
-  const targetFat = Math.round((targetCalories * 0.25) / 9);
+  let targetFat = Math.round((targetCalories * 0.25) / 9);
   // Carbs target: remaining calories / 4
-  const remainingCal = Math.max(0, targetCalories - (targetProtein * 4 + targetFat * 9));
-  const targetCarbs = Math.round(remainingCal / 4);
+  let remainingCal = Math.max(0, targetCalories - (targetProtein * 4 + targetFat * 9));
+  let targetCarbs = Math.round(remainingCal / 4);
+
+  if (hasDiabetes) {
+    // Cap carbohydrates at ~40% of daily calories and shift remainder to healthy fats
+    const maxDiabeticCarbs = Math.round((targetCalories * 0.4) / 4);
+    if (targetCarbs > maxDiabeticCarbs) {
+      targetCarbs = maxDiabeticCarbs;
+      const fatCal = Math.max(0, targetCalories - (targetProtein * 4 + targetCarbs * 4));
+      targetFat = Math.round(fatCal / 9);
+    }
+  }
 
   return {
     calories: targetCalories,
