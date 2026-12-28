@@ -80,6 +80,8 @@ export class ExercisePlayer {
   private muscle = 0
   private mistake: Mistake | null = null
   private wrong = false
+  private lastWidth = 0
+  private lastHeight = 0
   speed = 1
 
   constructor(
@@ -87,8 +89,13 @@ export class ExercisePlayer {
     private readonly options: PlayerOptions,
   ) {
     this.library = new Library(options.data.replace(/\/$/, ''))
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
-    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: options.background === null || options.background === undefined,
+      powerPreference: 'high-performance',
+    })
+    this.renderer.setPixelRatio(Math.min(1.5, devicePixelRatio))
     this.setColors(options.accent ?? 0xff5a4e, options.background ?? null)
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c3cf, 1.5))
     for (const [strength, ...at] of [[2.1, -2.5, 5, 3.5], [0.9, 2, 2, -3], [0.5, 1, 0, 2]]) {
@@ -439,6 +446,9 @@ export class ExercisePlayer {
   private resize() {
     const { clientWidth, clientHeight } = this.canvas
     if (!clientWidth || !clientHeight) return
+    if (clientWidth === this.lastWidth && clientHeight === this.lastHeight) return
+    this.lastWidth = clientWidth
+    this.lastHeight = clientHeight
     this.renderer.setSize(clientWidth, clientHeight, false)
     this.camera.aspect = clientWidth / clientHeight
     this.camera.updateProjectionMatrix()
@@ -449,6 +459,7 @@ export class ExercisePlayer {
       this.move = null
       this.look(guide ? this.view(guide) : this.home)
     }
+    this.renderer.render(this.scene, this.camera)
     this.wake()
   }
 

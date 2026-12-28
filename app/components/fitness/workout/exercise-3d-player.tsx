@@ -49,9 +49,10 @@ export function Exercise3DPlayer({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    // Check WebGL support before instantiating Three.js renderer
+    // Check WebGL support on a temporary canvas so we don't pre-lock canvasRef's context
     try {
-      const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+      const probe = document.createElement("canvas");
+      const gl = probe.getContext("webgl2") || probe.getContext("webgl");
       if (!gl) {
         setErrorMsg("3D WebGL is unavailable on this device.");
         setIsLoading(false);
@@ -75,7 +76,7 @@ export function Exercise3DPlayer({
         player = new PlayerClass(canvasRef.current, {
           data: CDN_DATA_BASES[cdnIndex] || CDN_DATA_BASES[0],
           accent: 0xadff00,
-          background: null,
+          background: 0x0b140b,
         });
         playerRef.current = player;
 
