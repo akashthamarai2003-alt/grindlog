@@ -84,6 +84,16 @@ export const ALIAS_MAP: Record<string, string> = {
   "face pull": "cable-rope-face-pulls",
   "calf raise": "standing-calf-raise-machine",
   "standing calf raise": "standing-calf-raise-machine",
+  "conventional deadlift": "barbell-deadlift",
+  "dumbbell flyes": "dumbbell-chest-fly",
+  "dumbbell fly": "dumbbell-chest-fly",
+  "quad extension": "machine-leg-extension",
+  "skull crusher": "barbell-skullcrusher",
+  "skull crushers": "barbell-skullcrusher",
+  "deadbug": "dead-bug",
+  "bicycle crunch": "bicycle-crunches",
+  "sit up": "sit-up",
+  "sit ups": "sit-up",
 };
 
 const STOP_WORDS = new Set(["with", "on", "the", "and", "for", "of", "to", "a", "an", "hold", "variation"]);

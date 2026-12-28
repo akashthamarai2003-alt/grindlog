@@ -34,6 +34,11 @@ export function Exercise3DPlayer({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [cdnIndex, setCdnIndex] = useState<number>(0);
 
+  const onFallbackToGifRef = useRef(onFallbackToGif);
+  useEffect(() => {
+    onFallbackToGifRef.current = onFallbackToGif;
+  }, [onFallbackToGif]);
+
   useEffect(() => {
     setActiveMistake(null);
     setShowWrongForm(true);
@@ -91,7 +96,7 @@ export function Exercise3DPlayer({
         } else {
           setErrorMsg("Could not load 3D model. Falling back to 2D GIF.");
           setIsLoading(false);
-          onFallbackToGif?.();
+          onFallbackToGifRef.current?.();
         }
       }
     };
@@ -109,7 +114,7 @@ export function Exercise3DPlayer({
         playerRef.current = null;
       }
     };
-  }, [exercise.id, exercise.muscles, sex, cdnIndex, onFallbackToGif]);
+  }, [exercise.id, sex, cdnIndex]);
 
   useEffect(() => {
     if (playerRef.current) {
