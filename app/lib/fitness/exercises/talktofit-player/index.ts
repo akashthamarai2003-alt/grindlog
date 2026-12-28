@@ -95,7 +95,7 @@ export class ExercisePlayer {
       alpha: options.background === null || options.background === undefined,
       powerPreference: 'high-performance',
     })
-    this.renderer.setPixelRatio(Math.min(1.5, devicePixelRatio))
+    this.renderer.setPixelRatio(Math.min(1.25, devicePixelRatio))
     this.setColors(options.accent ?? 0xff5a4e, options.background ?? null)
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c3cf, 1.5))
     for (const [strength, ...at] of [[2.1, -2.5, 5, 3.5], [0.9, 2, 2, -3], [0.5, 1, 0, 2]]) {
@@ -414,9 +414,14 @@ export class ExercisePlayer {
         stale ||= before !== this.frame
       }
       if (stale) this.draw()
-      if (this.running && !this.mistake && !this.move) this.controls.update(dt)
+      const controlsMoved = this.running && !this.mistake && !this.move && this.controls.autoRotate
+      if (controlsMoved) this.controls.update(dt)
+      if (stale || this.change || this.move || controlsMoved) {
+        this.renderer.render(this.scene, this.camera)
+      }
+    } else {
+      this.renderer.render(this.scene, this.camera)
     }
-    this.renderer.render(this.scene, this.camera)
     if (this.loaded && (this.running || this.change || this.move)) this.wake()
     else this.last = 0
   }

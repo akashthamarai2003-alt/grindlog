@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -186,6 +186,10 @@ export function ExerciseDetail({ exercise, workoutId, sessionId, startedAt, isPa
   useEffect(() => {
     setDemoMode(talktoFitMatch ? "3d" : "gif");
   }, [talktoFitMatch]);
+
+  const handleFallbackToGif = useCallback(() => {
+    setDemoMode("gif");
+  }, []);
 
   const handleUpdateRest = async (newRest: number) => {
     if (newRest <= 0) return;
@@ -446,7 +450,7 @@ export function ExerciseDetail({ exercise, workoutId, sessionId, startedAt, isPa
               {demoMode === "3d" && talktoFitMatch ? (
                 <Exercise3DPlayer
                   exercise={talktoFitMatch}
-                  onFallbackToGif={() => setDemoMode("gif")}
+                  onFallbackToGif={handleFallbackToGif}
                   className="shadow-2xl"
                 />
               ) : (

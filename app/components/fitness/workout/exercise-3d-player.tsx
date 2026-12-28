@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Loader2, RotateCcw, AlertTriangle, CheckCircle2, Gauge } from "lucide-react";
 import type { TalktoFitExercise, TalktoFitMistake } from "@/lib/fitness/exercises/talktofit-matcher";
 import type { ExercisePlayer, Sex } from "@/lib/fitness/exercises/talktofit-player";
@@ -17,7 +17,7 @@ interface Exercise3DPlayerProps {
   className?: string;
 }
 
-export function Exercise3DPlayer({
+export const Exercise3DPlayer = memo(function Exercise3DPlayer({
   exercise,
   defaultSex = "male",
   onFallbackToGif,
@@ -248,4 +248,4 @@ export function Exercise3DPlayer({
       </div>
     </div>
   );
-}
+});
