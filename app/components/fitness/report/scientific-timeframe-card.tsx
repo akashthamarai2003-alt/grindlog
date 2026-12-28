@@ -672,7 +672,7 @@ export function ScientificTimeframeCard({
               </div>
             </div>
 
-            <p className="text-xs leading-relaxed text-gray-300">
+            <p className="text-[11px] leading-relaxed text-gray-400 line-clamp-1">
               {m.takeaway}
             </p>
           </div>

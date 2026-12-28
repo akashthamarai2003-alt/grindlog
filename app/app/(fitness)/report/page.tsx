@@ -17,6 +17,7 @@ import { ScientificTimeframeCard } from "@/components/fitness/report/scientific-
 import {
   ReportHeroCard,
   ReportFuelVisualCard,
+  ReportRealityCheckCard,
   ReportScoreGauge,
 } from "@/components/fitness/report/report-visual-cards";
 
@@ -579,47 +580,12 @@ export default async function AIStartingReportPage({
         />
 
         {/* REALITY CHECK SECTION */}
-        <div className="relative space-y-4 overflow-hidden rounded-3xl border border-[#1A2619] bg-[#121E12] p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">⚡</span>
-              <h2 className="text-lg leading-tight font-black tracking-tight text-white">
-                {isRenew ? "Month 2 Coach Recalibration" : "Timeframe & Reality Check"}
-              </h2>
-            </div>
-            <span
-              className={`shrink-0 rounded-full px-2.5 py-1 text-center text-[10px] font-bold tracking-wider uppercase sm:text-xs ${
-                isRenew
-                  ? "border border-[#ADFF00]/40 bg-[#ADFF00]/15 text-[#ADFF00]"
-                  : isTimeframeRealistic
-                  ? "border border-emerald-500/30 bg-emerald-500/20 text-emerald-400"
-                  : "border border-amber-500/30 bg-amber-500/20 text-amber-400"
-              }`}
-            >
-              {isRenew ? "Progressing On Track" : (isTimeframeRealistic ? "Realistic" : "Expectation Adjusted")}
-            </span>
-          </div>
-
-          <p className="rounded-2xl border border-white/5 bg-[#0D150D] p-4 text-sm leading-relaxed font-medium text-gray-300">
-            {displayedAssessment}
-          </p>
-
-          {displayedAchievableList.length > 0 && (
-            <div>
-              <p className="mb-2 text-xs font-bold tracking-wider text-[#ADFF00] uppercase">
-                {isRenew ? "What you WILL achieve in Month 2:" : "What you WILL achieve in this period:"}
-              </p>
-              <ul className="space-y-2">
-                {displayedAchievableList.map((item: any, idx: number) => (
-                  <li key={idx} className="flex items-start gap-2 text-sm text-gray-300">
-                    <span className="mt-0.5 font-bold text-[#ADFF00]">✓</span>
-                    <span>{String(item)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+        <ReportRealityCheckCard
+          isRenew={isRenew}
+          isTimeframeRealistic={isTimeframeRealistic}
+          assessment={String(displayedAssessment || "")}
+          achievableList={Array.isArray(displayedAchievableList) ? displayedAchievableList.map(String) : []}
+        />
 
         {/* SCIENTIFIC TIMEFRAME & JOURNEY BREAKDOWN */}
         <ScientificTimeframeCard

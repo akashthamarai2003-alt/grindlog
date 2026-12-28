@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
-import { LoaderCircle, Sparkles, CheckCircle2, Eye, Target, Compass } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { LoaderCircle, Sparkles, ChevronDown, Eye, Target, Compass, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export interface BodyScanInsightsData {
@@ -32,6 +32,7 @@ export function BodyScanInsightsCard({
   const [insights, setInsights] = useState<BodyScanInsightsData | null>(initialInsights);
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(initialIsAnalyzing && !initialInsights);
   const [pollCount, setPollCount] = useState(0);
+  const [showFullNotes, setShowFullNotes] = useState(false);
   const hasLoadedRef = useRef(Boolean(initialInsights));
 
   useEffect(() => {
@@ -129,66 +130,88 @@ export function BodyScanInsightsCard({
         )}
       </div>
 
-      {/* STATE 1: Ready Insights (Matches uploaded screenshot) */}
+      {/* STATE 1: Ready Insights (Compact visual summary + expandable details) */}
       {insights ? (
-        <>
-          <div className="rounded-2xl border border-white/5 bg-[#0D150D] p-4 transition-all">
-            <p className="mb-3 text-xs font-bold tracking-wider text-emerald-400 uppercase">
-              {isRenew ? "Month 1 Progress Observation" : initialHasBodyScan ? "What I notice" : "Coaching Observations"}
-            </p>
-            <p className="text-sm leading-relaxed text-gray-300">
+        <div className="space-y-3">
+          <div className="rounded-2xl border border-white/5 bg-[#0D150D] p-3.5">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <p className="text-[11px] font-bold tracking-wider text-emerald-400 uppercase flex items-center gap-1.5">
+                <Eye size={13} />
+                <span>{isRenew ? "Month 1 Progress Observation" : initialHasBodyScan ? "What I notice" : "Coaching Observations"}</span>
+              </p>
+              {((insights.observed_strengths?.length ?? 0) > 0 || insights.posture_or_movement_note || currentGoalGap) && (
+                <button
+                  type="button"
+                  onClick={() => setShowFullNotes((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-gray-400 hover:text-white transition-colors"
+                >
+                  <span>{showFullNotes ? "Less" : "Details"}</span>
+                  <ChevronDown size={13} className={`transition-transform ${showFullNotes ? "rotate-180" : ""}`} />
+                </button>
+              )}
+            </div>
+            <p className="text-xs leading-relaxed text-gray-300">
               {insights.overall_summary || (isRenew ? "Your check-in photos show solid foundation from Month 1 training." : "Your photos provide a useful starting point for coaching.")}
             </p>
+
             {insights.observed_strengths && insights.observed_strengths.length > 0 && (
-              <ul className="mt-3 space-y-2">
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {insights.observed_strengths.map((item, index) => (
-                  <li key={`${item}-${index}`} className="flex gap-2 text-sm leading-relaxed text-gray-300">
-                    <span className="text-[#ADFF00]">•</span>
-                    <span>{item}</span>
-                  </li>
+                  <span
+                    key={`${item}-${index}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-200"
+                  >
+                    <CheckCircle2 size={11} className="text-[#ADFF00] shrink-0" />
+                    <span className={showFullNotes ? "" : "line-clamp-1 max-w-[230px]"}>{item}</span>
+                  </span>
                 ))}
-              </ul>
+              </div>
             )}
           </div>
 
           {insights.priority_improvements && insights.priority_improvements.length > 0 && (
-            <div className="rounded-2xl border border-white/5 bg-[#0D150D] p-4 transition-all">
-              <p className="mb-2 text-xs font-bold tracking-wider text-[#ADFF00] uppercase">
-                {isRenew ? "Month 2 Training Priorities" : "Your first priorities"}
+            <div className="rounded-2xl border border-white/5 bg-[#0D150D] p-3.5">
+              <p className="mb-2 text-[11px] font-bold tracking-wider text-[#ADFF00] uppercase flex items-center gap-1.5">
+                <Target size={13} />
+                <span>{isRenew ? "Month 2 Training Priorities" : "Your first priorities"}</span>
               </p>
-              <ul className="space-y-2">
+              <div className="space-y-1.5">
                 {insights.priority_improvements.map((item, index) => (
-                  <li key={`${item}-${index}`} className="flex gap-2 text-sm leading-relaxed text-gray-300">
-                    <span className="text-[#ADFF00]">•</span>
-                    <span>{item}</span>
-                  </li>
+                  <div key={`${item}-${index}`} className="flex items-start gap-2 text-xs text-gray-300">
+                    <span className="mt-0.5 text-[10px] font-black text-[#ADFF00] bg-[#ADFF00]/10 rounded px-1.5 py-0.5 shrink-0">
+                      0{index + 1}
+                    </span>
+                    <span className={showFullNotes ? "leading-relaxed" : "line-clamp-1"}>{item}</span>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
           )}
 
-          {insights.posture_or_movement_note && (
-            <div className="rounded-2xl border border-white/5 bg-[#0D150D] p-4 transition-all">
-              <p className="mb-1 text-xs font-bold tracking-wider text-gray-400 uppercase">
-                Posture & alignment observation
-              </p>
-              <p className="text-sm leading-relaxed text-gray-300">
-                {String(insights.posture_or_movement_note)}
-              </p>
-            </div>
-          )}
+          <div className="grid grid-cols-1 gap-2">
+            {insights.posture_or_movement_note && (
+              <div className="rounded-2xl border border-white/5 bg-[#0D150D] px-3.5 py-2.5">
+                <p className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                  Posture & alignment observation
+                </p>
+                <p className={`mt-1 text-xs leading-relaxed text-gray-300 ${showFullNotes ? "" : "line-clamp-2"}`}>
+                  {String(insights.posture_or_movement_note)}
+                </p>
+              </div>
+            )}
 
-          {currentGoalGap && (
-            <div className="rounded-2xl border border-[#ADFF00]/15 bg-[#ADFF00]/5 p-4 transition-all">
-              <p className="mb-1 text-xs font-bold tracking-wider text-[#ADFF00] uppercase">
-                Goal direction & gap
-              </p>
-              <p className="text-sm leading-relaxed text-gray-300">
-                {currentGoalGap}
-              </p>
-            </div>
-          )}
-        </>
+            {currentGoalGap && (
+              <div className="rounded-2xl border border-[#ADFF00]/15 bg-[#ADFF00]/5 px-3.5 py-2.5">
+                <p className="text-[10px] font-bold tracking-wider text-[#ADFF00] uppercase">
+                  Goal direction & gap
+                </p>
+                <p className={`mt-1 text-xs leading-relaxed text-gray-300 ${showFullNotes ? "" : "line-clamp-2"}`}>
+                  {currentGoalGap}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
       ) : isAnalyzing ? (
         /* STATE 2: Sleek Animated Vision Scanner */
         <div className="space-y-3">

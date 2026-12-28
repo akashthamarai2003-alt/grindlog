@@ -220,6 +220,84 @@ export function ReportFuelVisualCard({
   );
 }
 
+export function ReportRealityCheckCard({
+  isRenew = false,
+  isTimeframeRealistic = true,
+  assessment,
+  achievableList = [],
+}: {
+  isRenew?: boolean;
+  isTimeframeRealistic?: boolean;
+  assessment: string;
+  achievableList?: string[];
+}) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.4, ease: "easeOut" }}
+      className="relative space-y-3 overflow-hidden rounded-3xl border border-[#1A2619] bg-[#121E12] p-5"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="text-lg">⚡</span>
+          <h2 className="text-base leading-tight font-black tracking-tight text-white">
+            {isRenew ? "Month 2 Coach Recalibration" : "Timeframe & Reality Check"}
+          </h2>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2.5 py-1 text-center text-[10px] font-bold tracking-wider uppercase ${
+            isRenew
+              ? "border border-[#ADFF00]/40 bg-[#ADFF00]/15 text-[#ADFF00]"
+              : isTimeframeRealistic
+              ? "border border-emerald-500/30 bg-emerald-500/20 text-emerald-400"
+              : "border border-amber-500/30 bg-amber-500/20 text-amber-400"
+          }`}
+        >
+          {isRenew ? "Progressing On Track" : isTimeframeRealistic ? "Realistic" : "Expectation Adjusted"}
+        </span>
+      </div>
+
+      <p className={`rounded-2xl border border-white/5 bg-[#0D150D] p-3.5 text-xs leading-relaxed text-gray-300 ${expanded ? "" : "line-clamp-2"}`}>
+        {assessment}
+      </p>
+
+      {(achievableList.length > 0 || assessment.length > 120) && (
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#ADFF00] hover:opacity-80 transition-opacity"
+        >
+          <span>{expanded ? "Hide breakdown" : "What you will achieve"}</span>
+          <ChevronDown size={13} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+        </button>
+      )}
+
+      <AnimatePresence initial={false}>
+        {expanded && achievableList.length > 0 && (
+          <motion.ul
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden space-y-1.5 pt-1"
+          >
+            {achievableList.map((item, idx) => (
+              <li key={idx} className="flex items-start gap-2 text-xs text-gray-300">
+                <span className="mt-0.5 font-bold text-[#ADFF00]">✓</span>
+                <span>{String(item)}</span>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
 export function ReportScoreGauge({
   score,
   isRenew = false,
