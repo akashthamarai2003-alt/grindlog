@@ -20,45 +20,42 @@ export interface TalktoFitExercise {
 
 const CATALOG = catalogData as TalktoFitExercise[];
 
-const ALIAS_MAP: Record<string, string> = {
+export const ALIAS_MAP: Record<string, string> = {
   "bench press": "barbell-bench-press",
   "flat barbell bench press": "barbell-bench-press",
   "barbell bench press": "barbell-bench-press",
-  "incline bench press": "incline-barbell-bench-press",
-  "incline barbell bench press": "incline-barbell-bench-press",
-  "incline dumbbell press": "incline-dumbbell-press",
-  "incline dumbbell bench press": "incline-dumbbell-press",
+  "incline bench press": "barbell-incline-bench-press",
+  "incline barbell bench press": "barbell-incline-bench-press",
+  "incline dumbbell press": "dumbbell-incline-bench-press",
+  "incline dumbbell bench press": "dumbbell-incline-bench-press",
   "flat dumbbell press": "dumbbell-bench-press",
   "dumbbell bench press": "dumbbell-bench-press",
-  "dumbbell floor press": "dumbbell-floor-press",
+  "dumbbell floor press": "floor-press",
   "push up": "push-up",
-  "push ups": "push-up",
   "standard push up": "push-up",
   "incline push up": "incline-push-up",
   "decline push up": "decline-push-up",
-  "diamond push up": "diamond-push-up",
+  "diamond push up": "diamond-push-ups",
   "pike push up": "pike-push-up",
   "lat pulldown": "lat-pulldown",
   "cable lat pulldown": "lat-pulldown",
   "wide grip lat pulldown": "wide-grip-lat-pulldown",
-  "seated cable row": "seated-cable-row",
-  "one arm dumbbell row": "single-arm-dumbbell-row",
-  "single arm dumbbell row": "single-arm-dumbbell-row",
-  "dumbbell row": "single-arm-dumbbell-row",
+  "seated cable row": "machine-seated-cable-row",
+  "one arm dumbbell row": "dumbbell-row-unilateral",
+  "single arm dumbbell row": "dumbbell-row-unilateral",
+  "dumbbell row": "dumbbell-row-bilateral",
   "barbell row": "barbell-bent-over-row",
   "bent over barbell row": "barbell-bent-over-row",
-  "pull up": "pull-up",
-  "pull ups": "pull-up",
-  "chin up": "chin-up",
-  "chin ups": "chin-up",
+  "pull up": "pull-ups",
+  "chin up": "chin-ups",
   "bodyweight squat": "bodyweight-squat",
   "air squat": "bodyweight-squat",
   "barbell squat": "barbell-squat",
   "back squat": "barbell-squat",
   "goblet squat": "dumbbell-goblet-squat",
   "dumbbell goblet squat": "dumbbell-goblet-squat",
-  "leg press": "leg-press",
-  "leg extension": "leg-extension",
+  "leg press": "machine-leg-press",
+  "leg extension": "machine-leg-extension",
   "lying leg curl": "lying-leg-curl",
   "romanian deadlift": "barbell-romanian-deadlift",
   "rdl": "barbell-romanian-deadlift",
@@ -66,27 +63,27 @@ const ALIAS_MAP: Record<string, string> = {
   "barbell deadlift": "barbell-deadlift",
   "glute bridge": "glute-bridge",
   "hip thrust": "barbell-hip-thrust",
-  "plank": "plank",
-  "plank hold": "plank",
+  "plank": "front-plank-on-elbows",
+  "plank hold": "front-plank-on-elbows",
   "dead bug": "dead-bug",
   "bird dog": "bird-dog",
-  "tricep pushdown": "cable-tricep-pushdown",
-  "tricep pushdowns": "cable-tricep-pushdown",
-  "cable pushdown": "cable-tricep-pushdown",
-  "overhead rope tricep extension": "cable-overhead-tricep-extension",
-  "bicep curl": "dumbbell-bicep-curl",
-  "dumbbell curl": "dumbbell-bicep-curl",
-  "barbell curl": "barbell-bicep-curl",
+  "rope tricep pushdown": "cable-rope-pushdown",
+  "cable rope pushdown": "cable-rope-pushdown",
+  "tricep pushdown": "cable-bar-pushdown",
+  "cable pushdown": "cable-bar-pushdown",
+  "overhead rope tricep extension": "cable-rope-overhead-tricep-extension",
+  "bicep curl": "dumbbell-curl",
+  "dumbbell curl": "dumbbell-curl",
+  "barbell curl": "barbell-curl",
   "hammer curl": "dumbbell-hammer-curl",
   "lateral raise": "dumbbell-lateral-raise",
   "dumbbell lateral raise": "dumbbell-lateral-raise",
-  "shoulder press": "dumbbell-shoulder-press",
+  "shoulder press": "dumbbell-seated-overhead-press",
   "overhead press": "barbell-overhead-press",
   "military press": "barbell-overhead-press",
-  "face pull": "cable-face-pull",
-  "face pulls": "cable-face-pull",
-  "calf raise": "standing-calf-raise",
-  "standing calf raise": "standing-calf-raise",
+  "face pull": "cable-rope-face-pulls",
+  "calf raise": "standing-calf-raise-machine",
+  "standing calf raise": "standing-calf-raise-machine",
 };
 
 const STOP_WORDS = new Set(["with", "on", "the", "and", "for", "of", "to", "a", "an", "hold", "variation"]);
@@ -95,6 +92,13 @@ function normalizeName(value: string): string {
   return value
     .toLowerCase()
     .replace(/\([^)]*\)/g, " ")
+    .replace(/\bpress[\s-]?downs?\b/g, "pushdown")
+    .replace(/\bpush[\s-]?downs?\b/g, "pushdown")
+    .replace(/\bpush[\s-]?ups?\b/g, "push up")
+    .replace(/\bpull[\s-]?ups?\b/g, "pull up")
+    .replace(/\bchin[\s-]?ups?\b/g, "chin up")
+    .replace(/\btriceps\b/g, "tricep")
+    .replace(/\bbiceps\b/g, "bicep")
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
     .replace(/\s+/g, " ");
@@ -158,5 +162,5 @@ export function matchTalktoFitExercise(exerciseName: string): TalktoFitExercise 
     }
   }
 
-  return bestScore >= 0.58 ? best : null;
+  return bestScore >= 0.5 ? best : null;
 }
